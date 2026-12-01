@@ -36,14 +36,16 @@ def equity_at_risk(mt5, positions):
     return total
 
 
-def entry_budget(mt5, positions, equity, start_equity, per_trade=0.0025, total=0.01, loss_limit=0.01):
+def entry_budget(mt5, positions, equity, start_equity, per_trade=0.0025, total=0.01, loss_limit=0.01,
+                 ignore_session_loss=False):
     if not all(math.isfinite(v) and v > 0 for v in (equity, start_equity)):
         raise ValueError("guard_invalid_equity")
-    if equity <= start_equity * (1 - loss_limit):
+    if not ignore_session_loss and equity <= start_equity * (1 - loss_limit):
         raise ValueError("guard_session_equity_loss_limit")
     capacity = equity * total - equity_at_risk(mt5, positions)
     # Leave room for all existing stop losses plus this trade before the session-loss threshold.
-    loss_capacity = equity - start_equity * (1 - loss_limit) - equity_at_risk(mt5, positions)
+    loss_capacity = (math.inf if ignore_session_loss else
+                     equity - start_equity * (1 - loss_limit) - equity_at_risk(mt5, positions))
     budget = min(equity * per_trade, capacity, loss_capacity)
     if budget <= 0:
         raise ValueError("guard_account_risk_budget_exhausted")

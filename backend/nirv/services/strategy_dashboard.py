@@ -41,7 +41,7 @@ def strategy_dashboard():
         journal_files = [folder / f'{s}-demo.jsonl' for s in CATALOG_STRATEGIES]
         if not any(p.exists() for p in journal_files):
             continue
-        sessions.append({'id': folder.name, 'name': ('Pluto 4' if 'pluto4' in folder.name else 'Pluto 3' if 'pluto3' in folder.name else 'Pluto repeat' if 'repeat' in folder.name else 'Pluto') + ' · ' + folder.name})
+        sessions.append({'id': folder.name, 'name': ('Saturn' if folder.name.startswith('saturn-') else 'Pluto 4' if 'pluto4' in folder.name else 'Pluto 3' if 'pluto3' in folder.name else 'Pluto repeat' if 'repeat' in folder.name else 'Pluto') + ' · ' + folder.name})
         snapshot = {}
         snapshot_at = None
         snapshot_file = folder / 'analysis-latest.json'

@@ -10,6 +10,10 @@ node_modules/
 .run/
 debug.log
 *.tsbuildinfo
+.terraform/
+*.tfstate
+*.tfstate.*
 
 # Local forward-test journals, broker account state, and monitor snapshots.
 backend/data/pluto4-guarded-*/
+backend/data/saturn-*/

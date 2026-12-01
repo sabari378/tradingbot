@@ -24,6 +24,8 @@ RULES = {
 
 
 def read_rows(path):
+    if not path.exists():
+        return []
     rows=[]
     for line in path.read_text().splitlines():
         try: rows.append(json.loads(line))
@@ -32,6 +34,7 @@ def read_rows(path):
 
 
 def snapshot(folder):
+    strategies = tuple(s for s in CATALOG_STRATEGIES if (folder / (s+'-demo.jsonl')).exists())
     if not mt5.initialize(timeout=5000):
         raise RuntimeError(str(mt5.last_error()))
     try:
@@ -41,7 +44,7 @@ def snapshot(folder):
             raise RuntimeError('Account or positions unavailable')
         active={p.ticket:p for p in positions}
         trades=[]; summaries=[]
-        for strategy in CATALOG_STRATEGIES:
+        for strategy in strategies:
             scans={};intents={};rows=read_rows(folder/(strategy+'-demo.jsonl'))
             for row in rows:
                 if row['event']=='SCAN': scans[row['timeframe']]=row
@@ -76,7 +79,7 @@ def snapshot(folder):
         heartbeat=read_rows(folder/'supervisor.jsonl')[-1]
         result=dict(checked_at=datetime.now().astimezone().isoformat(),balance=account.balance,equity=account.equity,
                     broker_positions=len(positions),heartbeat=heartbeat,strategies=summaries,trades=trades)
-        lines=['# Demo strategy monitor', '', 'Updated: '+result['checked_at'], '',
+        lines=['# '+('Saturn' if folder.name.startswith('saturn-') else 'Pluto')+' demo strategy monitor', '', 'Updated: '+result['checked_at'], '',
                f'Balance: ${account.balance:.2f}; equity: ${account.equity:.2f}; broker positions: {len(positions)}.', '',
                '| Strategy | Entries | Open | Closed | Wins | Losses | Realized USD | Floating USD |',
                '|---|---:|---:|---:|---:|---:|---:|---:|']
@@ -88,9 +91,15 @@ def snapshot(folder):
             lines.append('| '+' | '.join(str(t.get(k,'')) for k in ('ticket','strategy','timeframe','direction','volume','status','realized','floating','exit_reason'))+' |')
         if 'pluto4' in folder.name:
             lines += ['', 'Pluto 4 additions: Liquidity Sweep requires a directional close in the outer third; Engulfing requires a test of the previous 20-bar extreme. Filtered baseline signals are logged in SCAN records.']
-        lines += ['', '## Entry rules', '']+[f'- **{s}:** {('Fresh crossing of the latest confirmed swing' if s == 'market_structure' and any(v in folder.name for v in ('pluto3', 'pluto4')) else RULES[s])}' for s in CATALOG_STRATEGIES]
+        lines += ['', '## Entry rules', '']+[f'- **{s}:** {('Fresh crossing of the latest confirmed swing' if s == 'market_structure' and any(v in folder.name for v in ('pluto3', 'pluto4')) else RULES[s])}' for s in strategies]
         lines += ['', 'Each strategy/timeframe can enter once per qualifying candle, including while earlier positions remain open. Different strategies can respond to the same market move. Pluto 3/4 Market Structure requires a fresh crossing of the confirmed swing level; earlier Pluto sessions retain the original rule.',
                   '', 'Broker tickets are used for reconciliation because broker history timestamps may differ from local time. Unresolved history is not treated as a confirmed close.']
+        if folder.name.startswith('saturn-'):
+            if heartbeat.get('saturn_catalog'):
+                lines += ['', 'Saturn: all ten Pluto 4 strategies on M15/M30/H1; observation-only review; no position-count or aggregate-risk limit; one entry per strategy/timeframe/candle; $10 gross target per trade; maximum planned trade risk $10; maximum lot 0.05. News is not validated.']
+            else:
+                lines = [line for line in lines if not line.startswith('Each strategy/timeframe')]
+                lines += ['', 'Saturn: RSI M15 only; one position; technical confirmation required; $10 gross target; maximum planned risk $10; maximum lot 0.05. News is not validated without a feed.']
         for name,content in [('analysis-latest.json',json.dumps(result,indent=2)),('analysis-latest.md','\n'.join(lines)+'\n')]:
             temp=folder/(name+'.tmp');temp.write_text(content,encoding='utf-8');temp.replace(folder/name)
         print(json.dumps({k:result[k] for k in ('checked_at','balance','equity','broker_positions','strategies')}),flush=True)

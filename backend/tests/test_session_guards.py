@@ -49,6 +49,14 @@ def test_budget_caps_trade_total_and_remaining_session_loss_room():
         entry_budget(broker(), [position(sl=0)], 10000, 10000)
 
 
+def test_drawdown_override_keeps_trade_and_account_exposure_caps():
+    assert entry_budget(broker(), [], 8700, 10000, ignore_session_loss=True) == 21.75
+    with pytest.raises(ValueError, match="budget_exhausted"):
+        entry_budget(broker(), [position(volume=1)], 8700, 10000, ignore_session_loss=True)
+    with pytest.raises(ValueError, match="session_equity_loss"):
+        entry_budget(broker(), [], 8700, 10000)
+
+
 @pytest.mark.parametrize("direction,entry,stop,target", [("BUY", 100, 90, 105), ("SELL", 100, 110, 95)])
 def test_reject_small_targets_without_widening_them(direction, entry, stop, target):
     with pytest.raises(ValueError, match="below_1R"):
