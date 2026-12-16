@@ -41,9 +41,7 @@ def test_setup_does_not_reuse_an_old_fair_value_gap() -> None:
 
 
 def test_confluence_accepts_one_directional_strategy() -> None:
-    decision = evaluate_confluence(
-        sweep=None, mss="bullish", fvg=None, volume_confirmed=False, news_blocked=False
-    )
+    decision = evaluate_confluence(sweep=None, mss="bullish", fvg=None, volume_confirmed=False, news_blocked=False)
 
     assert decision.direction == "BUY"
     assert decision.confluences == ["bullish_mss"]
@@ -51,9 +49,7 @@ def test_confluence_accepts_one_directional_strategy() -> None:
 
 
 def test_confluence_rejects_conflicting_strategies() -> None:
-    decision = evaluate_confluence(
-        sweep=None, mss="bullish", fvg="bearish", volume_confirmed=True, news_blocked=False
-    )
+    decision = evaluate_confluence(sweep=None, mss="bullish", fvg="bearish", volume_confirmed=True, news_blocked=False)
 
     assert decision.direction is None
     assert decision.score == 0
@@ -112,12 +108,12 @@ def test_structure_stop_covers_latest_swing_and_new_sweep(monkeypatch) -> None:
         Candle(105, 112, 90, 111),
     ]
     for direction, series in (
-        ('BUY', candles),
-        ('SELL', [Candle(220-c.open, 220-c.low, 220-c.high, 220-c.close) for c in candles]),
+        ("BUY", candles),
+        ("SELL", [Candle(220 - c.open, 220 - c.low, 220 - c.high, 220 - c.close) for c in candles]),
     ):
-        monkeypatch.setattr(setup, 'evaluate_confluence', lambda **kwargs: ConfluenceDecision(direction, [], 1))
-        result = setup.analyze_setup(series, stop_method='structure', stop_buffer_atr=0.1)
-        if direction == 'BUY':
+        monkeypatch.setattr(setup, "evaluate_confluence", lambda **kwargs: ConfluenceDecision(direction, [], 1))
+        result = setup.analyze_setup(series, stop_method="structure", stop_buffer_atr=0.1)
+        if direction == "BUY":
             assert result.stop_loss < 90
             assert result.take_profit > result.entry
         else:
@@ -127,12 +123,13 @@ def test_structure_stop_covers_latest_swing_and_new_sweep(monkeypatch) -> None:
 
 def test_structure_buffer_includes_gap_from_previous_close(monkeypatch) -> None:
     import pytest
+
     from nirv.strategies import setup
     from nirv.strategies.confluence import ConfluenceDecision
 
     candles = [Candle(100, 101, 99, 100)] * 25
     candles.append(Candle(110, 112, 109, 111))
-    monkeypatch.setattr(setup, 'evaluate_confluence', lambda **kwargs: ConfluenceDecision('BUY', [], 1))
-    result = setup.analyze_setup(candles, stop_method='structure', stop_buffer_atr=0.1)
+    monkeypatch.setattr(setup, "evaluate_confluence", lambda **kwargs: ConfluenceDecision("BUY", [], 1))
+    result = setup.analyze_setup(candles, stop_method="structure", stop_buffer_atr=0.1)
     # Fourteen ranges of 2 and a final true range of 12, including the gap.
     assert result.stop_loss == pytest.approx(99 - (14 * 2 + 12) / 15 * 0.1)

@@ -3,8 +3,19 @@ import asyncio
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
-from nirv.api.routes import account, agents, analysis, backtests, controls, health, journal, market, trades, voice
-from nirv.api.routes import strategies
+from nirv.api.routes import (
+    account,
+    agents,
+    analysis,
+    backtests,
+    controls,
+    health,
+    journal,
+    market,
+    strategies,
+    trades,
+    voice,
+)
 from nirv.core.config import get_settings
 
 settings = get_settings()

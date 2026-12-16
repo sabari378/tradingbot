@@ -5,7 +5,9 @@ def test_start_gold_paper_session_launches_three_timeframes(monkeypatch, tmp_pat
     launched = []
     monkeypatch.setattr(paper_controller, "DATA_DIR", tmp_path)
     monkeypatch.setattr(paper_controller, "get_paper_status", lambda: {"active_sessions": 0})
-    monkeypatch.setattr(paper_controller.subprocess, "Popen", lambda command, **kwargs: launched.append((command, kwargs)))
+    monkeypatch.setattr(
+        paper_controller.subprocess, "Popen", lambda command, **kwargs: launched.append((command, kwargs))
+    )
 
     result = paper_controller.start_gold_paper_session()
 

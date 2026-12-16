@@ -3,8 +3,12 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from nirv.services.demo_risk_override import fixed_volume_risk, override_active, validate_override
-from nirv.services.demo_risk_override import drawdown_override_active
+from nirv.services.demo_risk_override import (
+    drawdown_override_active,
+    fixed_volume_risk,
+    override_active,
+    validate_override,
+)
 
 
 def config(**kwargs):
@@ -27,8 +31,12 @@ NOW = datetime(2026, 11, 16, 15, tzinfo=timezone.utc).timestamp()
 
 
 def test_saturn_drawdown_override_is_scoped_and_expires():
-    args = config(profile="saturn", fixed_volume=None, demo_risk_override_until=None,
-                  ignore_session_drawdown_until="2026-11-16T17:00:00-05:00")
+    args = config(
+        profile="saturn",
+        fixed_volume=None,
+        demo_risk_override_until=None,
+        ignore_session_drawdown_until="2026-11-16T17:00:00-05:00",
+    )
     validate_override(args, NOW)
     assert drawdown_override_active(args, NOW)
     assert not override_active(args, NOW)
@@ -54,10 +62,14 @@ def test_override_is_active_only_until_its_explicit_expiry():
 def test_explicit_overnight_override_is_bounded_and_expires(profile):
     now = datetime(2026, 11, 16, 23, 10, tzinfo=timezone.utc).timestamp()
     until = "2026-11-17T17:00:00-05:00"
-    args = config(profile=profile, allow_overnight_demo_override=True, end_at=until,
-                  demo_risk_override_until=until if profile == "pluto" else None,
-                  fixed_volume=1 if profile == "pluto" else None,
-                  ignore_session_drawdown_until=until if profile == "saturn" else None)
+    args = config(
+        profile=profile,
+        allow_overnight_demo_override=True,
+        end_at=until,
+        demo_risk_override_until=until if profile == "pluto" else None,
+        fixed_volume=1 if profile == "pluto" else None,
+        ignore_session_drawdown_until=until if profile == "saturn" else None,
+    )
     validate_override(args, now)
     active = override_active if profile == "pluto" else drawdown_override_active
     assert active(args, now)

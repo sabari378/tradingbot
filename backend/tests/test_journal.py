@@ -38,3 +38,24 @@ async def test_strategy_tests_groups_each_journal_as_a_run(monkeypatch, tmp_path
     assert result["status"] == "completed"
     assert result["scans"] == 1
     assert result["rejections"] == 1
+    assert result["elapsed_seconds"] == 3600
+    assert result["entries"] == 0
+    assert result["file"] == run.name
+
+
+@pytest.mark.asyncio
+async def test_strategy_tests_ignores_invalid_records_and_non_session_journals(monkeypatch, tmp_path) -> None:
+    (tmp_path / "unrelated.jsonl").write_text('{"event":"OTHER"}\n', encoding="utf-8")
+    (tmp_path / "session.jsonl").write_text(
+        'broken\nnull\n[]\n{"event":"VENUS_V2_STARTED"}\n{"event":"VENUS_V2_REJECTED"}\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(journal, "DATA_DIR", tmp_path)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/api/v1/strategy-tests")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["status"] == "interrupted"
+    assert response.json()[0]["rejections"] == 1

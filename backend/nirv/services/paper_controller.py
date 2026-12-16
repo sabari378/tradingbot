@@ -4,7 +4,6 @@ from pathlib import Path
 
 from nirv.services.paper_status import DATA_DIR, get_paper_status
 
-
 PROJECT_DIR = Path(__file__).resolve().parents[3]
 SESSION_SCRIPT = PROJECT_DIR / "backend" / "paper_session.py"
 TIMEFRAMES = ("M5", "M15", "H1")
