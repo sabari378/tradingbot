@@ -1,0 +1,5 @@
+bucket       = "nirv-terraform-state-396913726780-us-east-1"
+key          = "nirv/prod/networking/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true
